@@ -1,46 +1,162 @@
-# Getting Started with Create React App
+# TilePulse
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+TilePulse is a browser-based hand betting game built with React, TypeScript, and Zustand.  
+The core mechanic is a higher-or-lower bet between consecutive hands of tiles, with dynamic special tile values and game-over conditions.
 
-## Available Scripts
+## Tech Stack
 
-In the project directory, you can run:
+- React 19 + TypeScript
+- Zustand for state management
+- Framer Motion for UI animation
+- Tailwind CSS for styling
+- Lucide React for icons
+- localStorage for leaderboard persistence
 
-### `npm start`
+## Getting Started
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+### Prerequisites
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+- Node.js 18+ (recommended)
+- npm
 
-### `npm test`
+### Install and Run
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```bash
+npm install
+npm start
+```
 
-### `npm run build`
+The app runs at `http://localhost:3000`.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Game Rules
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+### Deck Composition
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+- Number tiles: 9 (values `1` to `9`)
+- Dragon tiles: 3
+- Wind tiles: 4
 
-### `npm run eject`
+Total unique tile types: 16.
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+The deck is composed of these tile categories, with multiple instances combined during play and reshuffling.
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### Round Flow
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+1. Start with a current hand of 3 tiles.
+2. Place a bet: `higher` or `lower`.
+3. Draw the next hand of 3 tiles.
+4. Compare hand totals.
+5. Resolve result (`win`, `loss`, or `draw`).
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+### Special Tile Behavior
 
-## Learn More
+- Dragon/Wind tiles start at value `5`.
+- Value updates are applied based on the hand the player bet on.
+- Update amount per round:
+  - `win`: `+1` per special tile occurrence
+  - `loss`: `-1` per special tile occurrence
+  - `draw`: no change
+- If a special tile appears multiple times in a hand, the effect stacks per occurrence.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### Game Over Conditions
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+Game ends when either:
+
+- Any special tile reaches `<= 0` or `>= 10`, or
+- Deck reshuffle limit is exceeded.
+
+Current configuration allows up to 3 reshuffles; game ends when it would become the 4th.
+
+## Requirement Coverage
+
+### Landing Page
+
+- Primary `New Game` entry action is implemented.
+- Leaderboard is shown on landing and loaded from `localStorage`.
+
+### Game Mechanics
+
+- Tile categories implemented: Number, Dragon, Wind.
+- Dynamic scaling for special tiles is implemented per occurrence in the bet hand.
+- Deck system uses draw pile, discard pile, and reshuffle flow.
+- Reshuffle limit is enforced and triggers game over.
+
+### Gameplay Interface
+
+- Betting actions implemented: `Higher` / `Lower`.
+- Hand state is visible via current hand and previous hand history.
+- Draw and discard counters are visible in the top status area.
+- Game Over screen includes final score and reason metadata.
+
+## Leaderboard Behavior
+
+- Stored in `localStorage`.
+- Top scores are sorted descending and capped to configured size.
+- Existing player entries are replaced on save by name (case-insensitive).
+- Game Over screen shows:
+  - end reason,
+  - current score,
+  - existing highest score for the active player name,
+  - save action only when current score improves the existing best.
+
+## Architecture
+
+The project is organized with clear separation between domain logic, state, and UI.
+
+```text
+src/
+  constants/     # game config values
+  domain/        # pure game logic and engine
+  store/         # Zustand stores
+  hooks/         # app-level composition hooks
+  components/    # UI components and page layouts
+```
+
+### Key Modules
+
+- `src/domain/gameEngine.ts`
+  - `initGame()`: initializes shuffled deck and first hand.
+  - `processRound()`: resolves a full round (bet -> draw -> compare -> update) deterministically.
+- `src/store/gameStore.ts`
+  - central game state and actions.
+- `src/store/leaderboardStore.ts`
+  - leaderboard persistence and updates.
+
+## Scalability Considerations
+
+- Domain logic is isolated from the rendering layer.
+- Round resolution is centralized in a deterministic engine (`processRound`).
+- State transitions are explicit and status-driven in a single store.
+- Tile modeling supports independent per-tile value tracking.
+- Current structure is extension-ready for:
+  - new tile categories or rules,
+  - alternate scoring modes,
+  - multiplayer/session synchronization.
+
+## Future Improvements
+
+- Multiplayer support with synchronized state.
+- Optional probability hints for player decision-making.
+- Additional tile abilities and round modifiers.
+
+## Scripts
+
+- `npm start` - run development server
+- `npm run build` - production build
+- `npm test` - run test runner
+
+## Notes
+
+- UI and game logic are intentionally decoupled for maintainability.
+- The game flow is state-driven via `status` (`idle`, `betting`, `reveal`, `gameover`).
+- All tile rendering uses icon-based visuals with type-based style grouping.
+
+## AI Usage
+
+AI assistance was used for:
+
+- UI/UX ideation and visual refinement,
+- wording and structure improvements,
+- implementation support for iterative debugging.
+
+Core game rules, architecture decisions, and final logic behavior were authored, integrated, and validated manually.
