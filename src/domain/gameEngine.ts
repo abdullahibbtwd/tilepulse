@@ -116,7 +116,7 @@ export function processRound(input: RoundInput): RoundOutput {
 
   const gameOverTile = getGameOverTileByValue(newSpecialTiles)
   const isGameOver = gameOverTile !== null
-  const newScore = calculateScore(score, nextHand.totalValue, result)
+  const newScore = calculateScore(score, currentHand.totalValue, result)
 
   const historyHand = createHand(
     currentHand.tiles.slice(0, GAME_CONFIG.HAND_SIZE).map(t => {
